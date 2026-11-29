@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Q5 - College Timetable Viewer</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 0 15px; }
+  select { padding: 8px; font-size: 15px; margin-bottom: 15px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+  .msg { padding: 12px 0; color: #555; }
+</style>
+</head>
+<body>
+<h2>College Timetable</h2>
+<label>Select day:
+  <select id="day">
+    <option value="">-- Choose --</option>
+    <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+    <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+  </select>
+</label>
+<div id="output"></div>
+
+<script>
+const API = "http://localhost:3005/timetable";
+const out = document.getElementById("output");
+
+function cell(text) { const td = document.createElement("td"); td.textContent = text; return td; }
+
+document.getElementById("day").addEventListener("change", async (e) => {
+  const day = e.target.value;
+  out.innerHTML = "";
+  if (!day) return;
+  out.innerHTML = "<div class='msg'>Loading...</div>";
+  try {
+    const res = await fetch(`${API}?day=${encodeURIComponent(day)}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const classes = await res.json();
+    out.innerHTML = "";
+    if (!classes.length) { out.innerHTML = "<div class='msg'>No classes today.</div>"; return; }
+
+    const table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>Subject</th><th>Faculty</th><th>Time</th></tr></thead>";
+    const tbody = document.createElement("tbody");
+    classes.forEach(c => {
+      const tr = document.createElement("tr");
+      tr.append(cell(c.subject), cell(c.faculty), cell(c.time));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    out.appendChild(table);
+  } catch (err) {
+    out.innerHTML = "<div class='msg'>Failed to load timetable.</div>";
+  }
+});
+</script>
+</body>
+</html>

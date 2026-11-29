@@ -1,0 +1,9 @@
+{
+  "users": [
+    { "id": 1, "name": "Aarav Sharma", "email": "aarav@gmail.com", "password": "Test@1234" },
+    { "id": 2, "name": "Priya Verma", "email": "priya@gmail.com", "password": "Test@1234" },
+    { "id": 3, "name": "Rohan Gupta", "email": "rohan@gmail.com", "password": "Test@1234" },
+    { "id": 4, "name": "Sneha Iyer", "email": "sneha@gmail.com", "password": "Test@1234" },
+    { "id": 5, "name": "Karan Singh", "email": "karan@gmail.com", "password": "Test@1234" }
+  ]
+}

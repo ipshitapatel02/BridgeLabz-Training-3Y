@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Q2 - Employee Status Dashboard</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; padding: 0 15px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+  .badge { padding: 2px 10px; border-radius: 10px; font-size: 13px; }
+  .active { background: #d6f5e0; color: #0a7a3d; } .inactive { background: #eee; color: #666; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #ccc; border-radius: 24px; cursor: pointer; transition: .2s; }
+  .slider:before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px;
+                   background: #fff; border-radius: 50%; transition: .2s; }
+  input:checked + .slider { background: #2e9e5b; } input:checked + .slider:before { transform: translateX(20px); }
+  #error { display: none; background: #fde2e2; color: #b00; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<h2>Employee Status Dashboard</h2>
+<div id="error"></div>
+<table>
+  <thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Toggle</th></tr></thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<script>
+const API = "http://localhost:3002/employees";
+
+function showError(msg) {
+  const el = document.getElementById("error");
+  el.textContent = msg; el.style.display = "block";
+  setTimeout(() => el.style.display = "none", 3500);
+}
+
+function setRowUI(row, status) {
+  const badge = row.querySelector(".badge");
+  badge.textContent = status;
+  badge.className = "badge " + status;
+  row.querySelector("input").checked = (status === "active");
+}
+
+// Fetch all employees (XMLHttpRequest GET)
+function loadEmployees() {
+  const xhr = new XMLHttpRequest();
+  xhr.open("GET", API);
+  xhr.onload = () => {
+    if (xhr.status !== 200) return showError("Failed to load employees.");
+    renderTable(JSON.parse(xhr.responseText));
+  };
+  xhr.onerror = () => showError("Network error while loading employees.");
+  xhr.send();
+}
+
+function renderTable(list) {
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  list.forEach(emp => {
+    const tr = document.createElement("tr");
+    tr.dataset.id = emp.id;
+    tr.innerHTML = `<td></td><td></td><td><span class="badge"></span></td>
+      <td><label class="switch"><input type="checkbox"><span class="slider"></span></label></td>`;
+    tr.children[0].textContent = emp.id;
+    tr.children[1].textContent = emp.name;
+    setRowUI(tr, emp.status);
+    tr.querySelector("input").addEventListener("change", () => toggle(tr, emp));
+    tbody.appendChild(tr);
+  });
+}
+
+// Toggle: update UI immediately, then PATCH; revert on failure
+function toggle(row, emp) {
+  const oldStatus = emp.status;
+  const newStatus = oldStatus === "active" ? "inactive" : "active";
+  emp.status = newStatus;
+  setRowUI(row, newStatus);                       // optimistic UI
+
+  const revert = (msg) => { emp.status = oldStatus; setRowUI(row, oldStatus); showError(msg); };
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("PATCH", API + "/" + emp.id);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onload = () => { if (xhr.status < 200 || xhr.status >= 300) revert("Could not update " + emp.name + ". Reverted."); };
+  xhr.onerror = () => revert("Network error. Could not update " + emp.name + ". Reverted.");
+  xhr.send(JSON.stringify({ status: newStatus }));
+}
+
+loadEmployees();
+</script>
+</body>
+</html>

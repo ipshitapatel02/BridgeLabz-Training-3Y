@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Q6 - Registration with Duplicate Check</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.7.2/axios.min.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 400px; margin: 30px auto; padding: 0 15px; }
+  input { width: 100%; padding: 9px; margin: 6px 0 14px; box-sizing: border-box; }
+  button { padding: 10px 20px; cursor: pointer; }
+  #msg { margin-top: 15px; font-weight: bold; }
+  .err { color: #b00; } .ok { color: #0a7a3d; }
+</style>
+</head>
+<body>
+<h2>Register</h2>
+<div>
+  <label>Name</label><input id="name" type="text">
+  <label>Email</label><input id="email" type="email">
+  <label>Password</label><input id="password" type="password">
+  <button id="btn">Register</button>
+</div>
+<div id="msg"></div>
+
+<script>
+const API = "http://localhost:3006/users";
+const msg = document.getElementById("msg");
+const btn = document.getElementById("btn");
+
+function show(text, cls) { msg.textContent = text; msg.className = cls; }
+
+btn.addEventListener("click", async () => {
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim().toLowerCase();
+  const password = document.getElementById("password").value;
+
+  if (!name || !email || !password) return show("All fields are required.", "err");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show("Enter a valid email.", "err");
+
+  btn.disabled = true;
+  try {
+    // 1. Duplicate check (GET)
+    const check = await axios.get(API, { params: { email } });
+    if (check.data.length > 0) return show("Email already registered.", "err");
+
+    // 2. Register (POST)
+    await axios.post(API, { name, email, password });
+    show("Registration successful!", "ok");
+    document.querySelectorAll("input").forEach(i => i.value = "");
+  } catch (e) {
+    show("Something went wrong. Please try again.", "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

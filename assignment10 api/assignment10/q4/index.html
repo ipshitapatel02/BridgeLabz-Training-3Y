@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Q4 - Multi-API Dashboard</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 750px; margin: 30px auto; padding: 0 15px; }
+  .cards { display: flex; gap: 15px; flex-wrap: wrap; }
+  .card { flex: 1; min-width: 180px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; text-align: center; }
+  .card h3 { margin: 0 0 10px; font-size: 15px; color: #555; }
+  .card .num { font-size: 32px; font-weight: bold; }
+  .skeleton { background: linear-gradient(90deg, #eee 25%, #f7f7f7 50%, #eee 75%); background-size: 200% 100%;
+              animation: shimmer 1.2s infinite; border-radius: 4px; }
+  .sk-title { height: 14px; width: 60%; margin: 0 auto 14px; }
+  .sk-num { height: 34px; width: 40%; margin: 0 auto; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  #warning { display: none; background: #fff3cd; color: #856404; padding: 10px; border-radius: 6px; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+<h2>Dashboard</h2>
+<div id="warning">⚠ Some data could not be loaded.</div>
+<div class="cards" id="cards"></div>
+
+<script>
+const BASE = "http://localhost:3004";
+// To test failure: open index.html?fail=orders  (or stop the server)
+const failParam = new URLSearchParams(location.search).get("fail");
+
+const endpoints = [
+  { key: "users", label: "Total Users" },
+  { key: "orders", label: "Total Orders" },
+  { key: "products", label: "Total Products" }
+];
+
+function showSkeletons() {
+  document.getElementById("cards").innerHTML = endpoints.map(() =>
+    `<div class="card"><div class="skeleton sk-title"></div><div class="skeleton sk-num"></div></div>`).join("");
+}
+
+// Each fetch resolves to an array, or null if it failed -> Promise.all never rejects
+function load(key) {
+  const path = (failParam === key) ? key + "-broken" : key;
+  return fetch(`${BASE}/${path}`)
+    .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+    .catch(() => null);
+}
+
+function renderDashboard(results) {
+  let failed = false;
+  const html = endpoints.map((e, i) => {
+    const data = results[i];
+    if (data === null) failed = true;
+    return `<div class="card"><h3>${e.label}</h3><div class="num">${data === null ? "—" : data.length}</div></div>`;
+  }).join("");
+  document.getElementById("cards").innerHTML = html;
+  document.getElementById("warning").style.display = failed ? "block" : "none";
+}
+
+showSkeletons();
+setTimeout(() => {   // small delay only so skeletons are visible during demo
+  Promise.all(endpoints.map(e => load(e.key))).then(renderDashboard);
+}, 800);
+</script>
+</body>
+</html>
